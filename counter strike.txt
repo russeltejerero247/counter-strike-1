@@ -1,0 +1,2433 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>COUNTER-STRIKE // TACTICAL HUB & ARSENAL</title>
+    <!-- Google Fonts: Rajdhani for sharp tactical headers, Inter for clean UI, JetBrains Mono for telemetry/stats -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* ==========================================================================
+           CSS VARIABLES & TACTICAL THEME TOKENS (CS2 ARMORY & HUD INSPIRED)
+           ========================================================================== */
+        :root {
+            --bg-base: #0b0d10;
+            --bg-panel: #12161c;
+            --bg-panel-hover: #181d26;
+            --bg-elevated: #1e242f;
+            --border-subtle: rgba(255, 255, 255, 0.08);
+            --border-accent: rgba(222, 155, 53, 0.4);
+            
+            /* Faction Accents */
+            --t-orange: #de9b35;
+            --t-orange-glow: rgba(222, 155, 53, 0.25);
+            --ct-blue: #5d79ae;
+            --ct-blue-glow: rgba(93, 121, 174, 0.25);
+            --hud-green: #4ade80;
+            --hud-red: #f87171;
+            
+            /* Typography */
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            
+            --font-display: 'Rajdhani', sans-serif;
+            --font-sans: 'Inter', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+            
+            --radius-sm: 4px;
+            --radius-md: 8px;
+            --radius-lg: 12px;
+        }
+
+        /* ==========================================================================
+           RESET & BASE STYLES
+           ========================================================================== */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 15% 10%, rgba(222, 155, 53, 0.06) 0%, transparent 40%),
+                radial-gradient(circle at 85% 30%, rgba(93, 121, 174, 0.06) 0%, transparent 45%),
+                linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+            min-height: 100vh;
+        }
+
+        /* Subtle Scanline Overlay */
+        body::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 0, 0, 0.12),
+                rgba(0, 0, 0, 0.12) 1px,
+                transparent 1px,
+                transparent 3px
+            );
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        /* ==========================================================================
+           TYPOGRAPHY & UTILITY CLASSES
+           ========================================================================== */
+        h1, h2, h3, h4, .font-display {
+            font-family: var(--font-display);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .font-mono {
+            font-family: var(--font-mono);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 0 1.25rem;
+        }
+
+        .section {
+            padding: 4.5rem 0;
+            border-bottom: 1px solid var(--border-subtle);
+            position: relative;
+        }
+
+        .section-header {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            margin-bottom: 2.25rem;
+        }
+
+        @media (min-width: 768px) {
+            .section-header {
+                flex-direction: row;
+                align-items: flex-end;
+                justify-content: space-between;
+            }
+        }
+
+        .section-tag {
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            color: var(--t-orange);
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .section-tag::before {
+            content: "";
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background-color: var(--t-orange);
+            clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+        }
+
+        .section-title {
+            font-size: clamp(1.85rem, 3.5vw, 2.75rem);
+            font-weight: 700;
+            line-height: 1.1;
+            color: var(--text-primary);
+        }
+
+        .panel {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Tactical Corner Brackets */
+        .hud-frame {
+            position: relative;
+        }
+        .hud-frame::before, .hud-frame::after {
+            content: "";
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            border-color: var(--t-orange);
+            border-style: solid;
+            pointer-events: none;
+            z-index: 2;
+        }
+        .hud-frame::before {
+            top: 0; left: 0;
+            border-width: 2px 0 0 2px;
+        }
+        .hud-frame::after {
+            bottom: 0; right: 0;
+            border-width: 0 2px 2px 0;
+        }
+
+        /* Faction Badges */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.2rem 0.6rem;
+            border-radius: var(--radius-sm);
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .badge-t {
+            background: rgba(222, 155, 53, 0.15);
+            color: var(--t-orange);
+            border: 1px solid rgba(222, 155, 53, 0.35);
+        }
+        .badge-ct {
+            background: rgba(93, 121, 174, 0.18);
+            color: #8ba8de;
+            border: 1px solid rgba(93, 121, 174, 0.4);
+        }
+        .badge-both {
+            background: linear-gradient(90deg, rgba(222, 155, 53, 0.15), rgba(93, 121, 174, 0.18));
+            color: #e2e8f0;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.65rem 1.25rem;
+            font-family: var(--font-display);
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            border-radius: var(--radius-sm);
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: all 0.18s ease;
+            user-select: none;
+            min-height: 42px;
+        }
+
+        .btn-primary {
+            background: var(--t-orange);
+            color: #090b0e;
+            box-shadow: 0 0 20px var(--t-orange-glow);
+        }
+        .btn-primary:hover {
+            background: #eab052;
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: var(--bg-elevated);
+            color: var(--text-primary);
+            border-color: var(--border-subtle);
+        }
+        .btn-secondary:hover {
+            border-color: var(--t-orange);
+            background: #252c39;
+        }
+
+        .btn-ct {
+            background: var(--ct-blue);
+            color: #ffffff;
+            box-shadow: 0 0 20px var(--ct-blue-glow);
+        }
+        .btn-ct:hover {
+            background: #6f8cc4;
+        }
+
+        /* ==========================================================================
+           TOP NAVIGATION HUD
+           ========================================================================== */
+        .navbar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(11, 13, 16, 0.88);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .nav-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 64px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            text-decoration: none;
+            color: var(--text-primary);
+        }
+
+        .brand-logo {
+            width: 34px;
+            height: 34px;
+            background: var(--t-orange);
+            color: #0b0d10;
+            display: grid;
+            place-items: center;
+            border-radius: var(--radius-sm);
+            font-weight: 800;
+        }
+
+        .brand-text {
+            font-family: var(--font-display);
+            font-size: 1.35rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+        }
+        .brand-text span {
+            color: var(--t-orange);
+        }
+
+        .nav-links {
+            display: none;
+            gap: 0.25rem;
+        }
+
+        @media (min-width: 900px) {
+            .nav-links {
+                display: flex;
+            }
+        }
+
+        .nav-link {
+            padding: 0.5rem 0.85rem;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-family: var(--font-display);
+            font-weight: 600;
+            font-size: 0.95rem;
+            letter-spacing: 0.05em;
+            border-radius: var(--radius-sm);
+            transition: color 0.15s, background 0.15s;
+        }
+
+        .nav-link:hover {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .live-status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            color: var(--hud-green);
+            background: rgba(74, 222, 128, 0.08);
+            border: 1px solid rgba(74, 222, 128, 0.25);
+            padding: 0.3rem 0.65rem;
+            border-radius: 999px;
+        }
+
+        .pulse-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--hud-green);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.6); }
+            70% { box-shadow: 0 0 0 6px rgba(74, 222, 128, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); }
+        }
+
+        /* ==========================================================================
+           HERO BANNER
+           ========================================================================== */
+        .hero {
+            padding: 4.5rem 0 4rem;
+            position: relative;
+            border-bottom: 1px solid var(--border-subtle);
+            overflow: hidden;
+        }
+
+        .hero-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2.5rem;
+            align-items: center;
+        }
+
+        @media (min-width: 960px) {
+            .hero-grid {
+                grid-template-columns: 1.25fr 0.75fr;
+            }
+        }
+
+        .hero-eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.6rem;
+            background: rgba(222, 155, 53, 0.12);
+            border: 1px solid rgba(222, 155, 53, 0.3);
+            color: var(--t-orange);
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            padding: 0.35rem 0.8rem;
+            border-radius: var(--radius-sm);
+            margin-bottom: 1.25rem;
+        }
+
+        .hero-title {
+            font-size: clamp(2.6rem, 5.5vw, 4.5rem);
+            font-weight: 700;
+            line-height: 0.98;
+            margin-bottom: 1.25rem;
+        }
+
+        .hero-title .accent-t { color: var(--t-orange); }
+        .hero-title .accent-ct { color: var(--ct-blue); }
+
+        .hero-desc {
+            font-size: 1.05rem;
+            color: var(--text-secondary);
+            max-width: 600px;
+            margin-bottom: 2rem;
+        }
+
+        .hero-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.85rem;
+        }
+
+        .telemetry-card {
+            padding: 1.5rem;
+            background: linear-gradient(145deg, #141920 0%, #0e1116 100%);
+        }
+
+        .telemetry-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.85rem 0;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+        .telemetry-row:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+        .telemetry-label {
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+        }
+        .telemetry-val {
+            font-family: var(--font-display);
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        /* ==========================================================================
+           SECTION 1: WEAPON ARSENAL & RECOIL VISUALIZER
+           ========================================================================== */
+        .weapon-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .weapon-tab {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+            padding: 0.6rem 1rem;
+            border-radius: var(--radius-sm);
+            font-family: var(--font-display);
+            font-weight: 700;
+            font-size: 1rem;
+            letter-spacing: 0.04em;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .weapon-tab:hover {
+            background: var(--bg-panel-hover);
+            color: var(--text-primary);
+        }
+
+        .weapon-tab.active {
+            background: rgba(222, 155, 53, 0.15);
+            border-color: var(--t-orange);
+            color: var(--text-primary);
+            box-shadow: 0 0 16px rgba(222, 155, 53, 0.15);
+        }
+
+        .arsenal-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+        }
+
+        @media (min-width: 960px) {
+            .arsenal-grid {
+                grid-template-columns: 1.1fr 0.9fr;
+            }
+        }
+
+        .weapon-details {
+            padding: 1.75rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 1.5rem;
+        }
+
+        .weapon-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 1rem;
+            border-bottom: 1px solid var(--border-subtle);
+            padding-bottom: 1.25rem;
+        }
+
+        .weapon-name {
+            font-size: 2.2rem;
+            line-height: 1;
+            margin-bottom: 0.35rem;
+        }
+
+        .weapon-price {
+            font-family: var(--font-mono);
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--hud-green);
+        }
+
+        .weapon-silhouette {
+            background: radial-gradient(circle at center, rgba(255,255,255,0.04) 0%, transparent 70%);
+            border: 1px dashed rgba(255,255,255,0.1);
+            border-radius: var(--radius-md);
+            padding: 1.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 130px;
+        }
+
+        .stat-bars {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+
+        @media (min-width: 560px) {
+            .stat-bars {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .stat-item {
+            background: rgba(0, 0, 0, 0.25);
+            padding: 0.85rem;
+            border-radius: var(--radius-sm);
+            border: 1px solid rgba(255,255,255,0.04);
+        }
+
+        .stat-top {
+            display: flex;
+            justify-content: space-between;
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            margin-bottom: 0.45rem;
+        }
+
+        .stat-track {
+            width: 100%;
+            height: 6px;
+            background: #1e242f;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .stat-fill {
+            height: 100%;
+            background: var(--t-orange);
+            border-radius: 999px;
+            transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .spray-panel {
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            max-height: 360px;
+            background: #090b0e;
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+        }
+
+        .canvas-wrapper canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .spray-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+        }
+
+        .toggle-group {
+            display: inline-flex;
+            background: #090b0e;
+            padding: 0.25rem;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-subtle);
+        }
+
+        .toggle-btn {
+            padding: 0.4rem 0.75rem;
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            background: transparent;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .toggle-btn.active {
+            background: var(--bg-elevated);
+            color: var(--t-orange);
+            font-weight: 700;
+        }
+
+        /* ==========================================================================
+           SECTION 2: ACTIVE DUTY MAP POOL & CALLOUTS EXPLORER
+           ========================================================================== */
+        .map-selector {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .map-btn {
+            padding: 0.55rem 1.1rem;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+            font-family: var(--font-display);
+            font-size: 1rem;
+            font-weight: 700;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .map-btn:hover {
+            color: var(--text-primary);
+            border-color: rgba(255,255,255,0.25);
+        }
+
+        .map-btn.active {
+            background: rgba(93, 121, 174, 0.2);
+            border-color: var(--ct-blue);
+            color: #ffffff;
+        }
+
+        .map-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+        }
+
+        @media (min-width: 960px) {
+            .map-grid {
+                grid-template-columns: 1.15fr 0.85fr;
+            }
+        }
+
+        .radar-box {
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .radar-viewport {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            background: #080a0d;
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+        }
+
+        .radar-viewport svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .callout-pin {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            background: rgba(15, 19, 26, 0.92);
+            border: 1px solid var(--t-orange);
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 0.25rem 0.5rem;
+            border-radius: 3px;
+            cursor: pointer;
+            transition: all 0.15s;
+            white-space: nowrap;
+            z-index: 5;
+        }
+
+        .callout-pin:hover, .callout-pin.active {
+            background: var(--t-orange);
+            color: #090b0e;
+            transform: translate(-50%, -50%) scale(1.1);
+            z-index: 10;
+            box-shadow: 0 0 14px var(--t-orange-glow);
+        }
+
+        .callout-pin.site-pin {
+            border-color: var(--hud-red);
+            background: rgba(248, 113, 113, 0.2);
+            color: #fecaca;
+        }
+        .callout-pin.site-pin:hover, .callout-pin.site-pin.active {
+            background: var(--hud-red);
+            color: #090b0e;
+        }
+
+        .map-briefing {
+            padding: 1.75rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 1.25rem;
+        }
+
+        .callout-detail-card {
+            background: rgba(0,0,0,0.3);
+            border-left: 3px solid var(--t-orange);
+            padding: 1rem;
+            border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+        }
+
+        .tactical-tips-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .tactical-tips-list li {
+            display: flex;
+            gap: 0.65rem;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            background: rgba(255,255,255,0.02);
+            padding: 0.65rem 0.85rem;
+            border-radius: var(--radius-sm);
+            border: 1px solid rgba(255,255,255,0.04);
+        }
+
+        .tip-tag {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 0.15rem 0.4rem;
+            border-radius: 3px;
+            height: fit-content;
+            flex-shrink: 0;
+        }
+
+        /* ==========================================================================
+           SECTION 3: INTERACTIVE AIM TRAINER / REFLEX MINI-GAME
+           ========================================================================== */
+        .aim-hud-bar {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        @media (min-width: 768px) {
+            .aim-hud-bar {
+                grid-template-columns: repeat(5, 1fr);
+            }
+        }
+
+        .aim-stat-box {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-subtle);
+            padding: 0.85rem 1rem;
+            border-radius: var(--radius-sm);
+            text-align: center;
+        }
+
+        .aim-stat-label {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin-bottom: 0.2rem;
+        }
+
+        .aim-stat-value {
+            font-family: var(--font-display);
+            font-size: 1.65rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .aim-arena-wrapper {
+            position: relative;
+            width: 100%;
+            height: 440px;
+            background: radial-gradient(circle at center, #141922 0%, #090b0e 100%);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            cursor: crosshair;
+            user-select: none;
+            touch-action: manipulation;
+        }
+
+        .aim-arena-wrapper canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .aim-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(9, 11, 14, 0.82);
+            backdrop-filter: blur(4px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 1.5rem;
+            z-index: 10;
+            transition: opacity 0.2s;
+        }
+
+        .aim-overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .aim-controls-footer {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        /* ==========================================================================
+           SECTION 4: FRANCHISE TIMELINE & ECONOMY GUIDE
+           ========================================================================== */
+        .timeline-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+            margin-bottom: 4rem;
+        }
+
+        @media (min-width: 768px) {
+            .timeline-grid {
+                grid-template-columns: repeat(5, 1fr);
+            }
+        }
+
+        .era-card {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.65rem;
+            transition: transform 0.2s, border-color 0.2s;
+        }
+
+        .era-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--t-orange);
+        }
+
+        .era-card.highlight {
+            border-color: rgba(222, 155, 53, 0.5);
+            background: linear-gradient(180deg, rgba(222, 155, 53, 0.08) 0%, var(--bg-panel) 100%);
+        }
+
+        .era-year {
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--t-orange);
+        }
+
+        .era-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        .era-desc {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            line-height: 1.45;
+        }
+
+        /* Economy Advisor */
+        .economy-panel {
+            padding: 1.75rem;
+        }
+
+        .econ-controls {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.25rem;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        @media (min-width: 768px) {
+            .econ-controls {
+                grid-template-columns: 1fr 1fr 1fr;
+                align-items: end;
+            }
+        }
+
+        .range-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--t-orange);
+            cursor: pointer;
+        }
+
+        .econ-result-box {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 1.25rem;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+
+        @media (min-width: 768px) {
+            .econ-result-box {
+                grid-template-columns: 1.2fr 0.8fr;
+                align-items: center;
+            }
+        }
+
+        .buy-tiers {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.75rem;
+            margin-top: 1.25rem;
+        }
+
+        @media (min-width: 768px) {
+            .buy-tiers {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+
+        .tier-card {
+            background: rgba(255,255,255,0.02);
+            border: 1px solid var(--border-subtle);
+            padding: 0.9rem;
+            border-radius: var(--radius-sm);
+        }
+
+        /* Footer */
+        footer {
+            padding: 2.5rem 0;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ======================================================================
+         TOP NAVIGATION HUD
+         ====================================================================== -->
+    <header class="navbar">
+        <div class="container nav-inner">
+            <a href="#" class="brand">
+                <div class="brand-logo">
+                    <!-- Custom Tactical Crosshair / CS Silhouette SVG -->
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <circle cx="12" cy="12" r="8"/>
+                        <line x1="12" y1="2" x2="12" y2="6"/>
+                        <line x1="12" y1="18" x2="12" y2="22"/>
+                        <line x1="2" y1="12" x2="6" y2="12"/>
+                        <line x1="18" y1="12" x2="22" y2="12"/>
+                    </svg>
+                </div>
+                <span class="brand-text">CS2 <span>//</span> TACTICAL HUB</span>
+            </a>
+
+            <nav class="nav-links" aria-label="Primary Navigation">
+                <a href="#arsenal" class="nav-link">01. ARSENAL &amp; RECOIL</a>
+                <a href="#maps" class="nav-link">02. ACTIVE DUTY MAPS</a>
+                <a href="#aim-trainer" class="nav-link">03. AIM LAB</a>
+                <a href="#legacy" class="nav-link">04. LEGACY &amp; ECONOMY</a>
+            </nav>
+
+            <div class="live-status">
+                <span class="pulse-dot"></span>
+                <span>SUB-TICK // READY</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- ======================================================================
+         HERO BANNER
+         ====================================================================== -->
+    <section class="hero">
+        <div class="container hero-grid">
+            <div>
+                <div class="hero-eyebrow">
+                    <span>SOURCE 2 ENGINE</span>
+                    <span>•</span>
+                    <span>COMPETITIVE FIELD MANUAL</span>
+                </div>
+                <h1 class="hero-title">
+                    PRECISION. <span class="accent-t">ECONOMY.</span> <span class="accent-ct">EXECUTION.</span>
+                </h1>
+                <p class="hero-desc">
+                    An interactive tactical command center for Counter-Strike 2 and the 25+ year legacy of the world's premier tactical shooter. Study recoil compensation patterns, explore Active Duty map callouts, sharpen your flick reflex, and master round economy.
+                </p>
+                <div class="hero-actions">
+                    <a href="#arsenal" class="btn btn-primary">Explore Armory</a>
+                    <a href="#aim-trainer" class="btn btn-secondary">Launch Aim Trainer</a>
+                </div>
+            </div>
+
+            <div class="panel hud-frame telemetry-card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+                    <span class="font-mono" style="font-size:0.72rem; color:var(--t-orange);">// MATCH TELEMETRY</span>
+                    <span class="badge badge-both">MR12 FORMAT</span>
+                </div>
+                <div class="telemetry-row">
+                    <span class="telemetry-label">Regulation Rounds</span>
+                    <span class="telemetry-val">24 (First to 13)</span>
+                </div>
+                <div class="telemetry-row">
+                    <span class="telemetry-label">Bomb Timer</span>
+                    <span class="telemetry-val" style="color:var(--t-orange);">40.00 SEC</span>
+                </div>
+                <div class="telemetry-row">
+                    <span class="telemetry-label">Defuse (With / No Kit)</span>
+                    <span class="telemetry-val" style="color:#8ba8de;">5.0s / 10.0s</span>
+                </div>
+                <div class="telemetry-row">
+                    <span class="telemetry-label">Tick Architecture</span>
+                    <span class="telemetry-val" style="color:var(--hud-green);">Sub-Tick Timestamped</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ======================================================================
+         SECTION 1: WEAPON ARSENAL & RECOIL VISUALIZER
+         ====================================================================== -->
+    <section id="arsenal" class="section">
+        <div class="container">
+            <div class="section-header">
+                <div>
+                    <div class="section-tag">01 // BALLISTICS &amp; LOADOUT</div>
+                    <h2 class="section-title">Weapon Arsenal &amp; Recoil Explorer</h2>
+                </div>
+                <p style="color:var(--text-secondary); max-width:440px; font-size:0.9rem;">
+                    Select a primary or sidearm to inspect armor penetration, kill rewards, and simulate live magazine spray patterns.
+                </p>
+            </div>
+
+            <!-- Weapon Selector Tabs -->
+            <div class="weapon-tabs" id="weaponTabs" role="tablist"></div>
+
+            <!-- Main Arsenal Workspace -->
+            <div class="arsenal-grid">
+                <!-- Left: Weapon Telemetry & Stats -->
+                <div class="panel hud-frame weapon-details">
+                    <div>
+                        <div class="weapon-header">
+                            <div>
+                                <div style="display:flex; align-items:center; gap:0.6rem; margin-bottom:0.4rem;">
+                                    <span id="weaponFactionBadge" class="badge badge-t">T-SIDE ONLY</span>
+                                    <span id="weaponCategory" class="font-mono" style="font-size:0.75rem; color:var(--text-muted);">ASSAULT RIFLE</span>
+                                </div>
+                                <h3 id="weaponName" class="weapon-name">AK-47</h3>
+                            </div>
+                            <div style="text-align:right;">
+                                <div class="font-mono" style="font-size:0.7rem; color:var(--text-muted);">COST</div>
+                                <div id="weaponPrice" class="weapon-price">$2,700</div>
+                            </div>
+                        </div>
+
+                        <!-- Stylized Weapon Silhouette SVG -->
+                        <div class="weapon-silhouette" id="weaponSvgContainer" style="margin: 1.25rem 0;"></div>
+
+                        <p id="weaponDesc" style="color:var(--text-secondary); font-size:0.92rem; margin-bottom:1.25rem;">
+                            Powerful and reliable, the AK-47 is one of the most popular assault rifles in the world. It is most deadly in short, controlled bursts of fire and capable of one-tap headshots against helmeted opponents.
+                        </p>
+                    </div>
+
+                    <!-- Ballistic Stat Bars -->
+                    <div class="stat-bars">
+                        <div class="stat-item">
+                            <div class="stat-top">
+                                <span style="color:var(--text-secondary);">BASE DAMAGE</span>
+                                <span id="statDamageText" style="color:var(--text-primary); font-weight:700;">36</span>
+                            </div>
+                            <div class="stat-track"><div id="statDamageBar" class="stat-fill" style="width:36%;"></div></div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-top">
+                                <span style="color:var(--text-secondary);">FIRE RATE (RPM)</span>
+                                <span id="statRpmText" style="color:var(--text-primary); font-weight:700;">600 RPM</span>
+                            </div>
+                            <div class="stat-track"><div id="statRpmBar" class="stat-fill" style="width:70%;"></div></div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-top">
+                                <span style="color:var(--text-secondary);">ARMOR PENETRATION</span>
+                                <span id="statArmorText" style="color:var(--text-primary); font-weight:700;">77.5%</span>
+                            </div>
+                            <div class="stat-track"><div id="statArmorBar" class="stat-fill" style="width:77.5%; background:var(--ct-blue);"></div></div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-top">
+                                <span style="color:var(--text-secondary);">MAGAZINE / KILL AWARD</span>
+                                <span id="statMagText" style="color:var(--hud-green); font-weight:700;">30 / $300</span>
+                            </div>
+                            <div class="stat-track"><div id="statMagBar" class="stat-fill" style="width:100%; background:var(--hud-green);"></div></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Interactive Spray Pattern Canvas -->
+                <div class="panel spray-panel">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <h4 style="font-size:1.15rem;">Recoil &amp; Spray Visualizer</h4>
+                            <span class="font-mono" style="font-size:0.72rem; color:var(--text-muted);" id="spraySubtitle">30-ROUND MAGAZINE PATTERN</span>
+                        </div>
+                        <span class="font-mono" style="font-size:0.75rem; color:var(--t-orange);" id="bulletCounter">SHOT 0 / 30</span>
+                    </div>
+
+                    <div class="canvas-wrapper">
+                        <canvas id="sprayCanvas"></canvas>
+                    </div>
+
+                    <div class="spray-controls">
+                        <div class="toggle-group" role="group" aria-label="Spray Mode">
+                            <button type="button" class="toggle-btn active" id="modeRecoilBtn">Bullet Impact</button>
+                            <button type="button" class="toggle-btn" id="modeCompBtn">Mouse Pull Path</button>
+                        </div>
+                        <div style="display:flex; gap:0.5rem;">
+                            <button type="button" class="btn btn-secondary" id="resetSprayBtn" style="padding:0.4rem 0.85rem; font-size:0.85rem;">Reset</button>
+                            <button type="button" class="btn btn-primary" id="fireSprayBtn" style="padding:0.4rem 1rem; font-size:0.85rem;">Fire Mag</button>
+                        </div>
+                    </div>
+                    <p style="font-size:0.78rem; color:var(--text-muted);">
+                        *Tip: Switch to <strong style="color:var(--text-secondary);">Mouse Pull Path</strong> to see the exact inverse crosshair movement needed to keep bullets grouped at center mass.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ======================================================================
+         SECTION 2: ACTIVE DUTY MAP POOL & CALLOUTS EXPLORER
+         ====================================================================== -->
+    <section id="maps" class="section">
+        <div class="container">
+            <div class="section-header">
+                <div>
+                    <div class="section-tag">02 // PREMIER &amp; MAJOR ROTATION</div>
+                    <h2 class="section-title">Active Duty Map Pool &amp; Callouts</h2>
+                </div>
+                <p style="color:var(--text-secondary); max-width:440px; font-size:0.9rem;">
+                    Click any map in the competitive rotation and select tactical callout markers on the radar schematic to inspect choke points.
+                </p>
+            </div>
+
+            <!-- Map Tabs -->
+            <div class="map-selector" id="mapTabs"></div>
+
+            <!-- Map Radar + Briefing -->
+            <div class="map-grid">
+                <div class="panel radar-box">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span class="font-mono" style="font-size:0.75rem; color:var(--ct-blue);">// TACTICAL OVERHEAD RADAR</span>
+                        <span class="font-mono" style="font-size:0.72rem; color:var(--text-muted);">CLICK PINS TO INSPECT</span>
+                    </div>
+
+                    <div class="radar-viewport" id="radarViewport">
+                        <!-- Dynamic SVG Schematic + Interactive Pins injected via JS -->
+                    </div>
+                </div>
+
+                <div class="panel hud-frame map-briefing">
+                    <div>
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+                            <h3 id="mapTitle" style="font-size:2.1rem;">MIRAGE</h3>
+                            <span id="mapMeta" class="badge badge-ct">ACTIVE DUTY</span>
+                        </div>
+                        <p id="mapOverview" style="color:var(--text-secondary); font-size:0.92rem; margin-bottom:1.25rem;">
+                            Set in a Middle Eastern fortress town, Mirage is Counter-Strike's quintessential mid-control map. Winning Mid opens splits into both A and B bombsites.
+                        </p>
+
+                        <!-- Selected Callout Inspector -->
+                        <div class="callout-detail-card">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
+                                <span class="font-mono" style="font-size:0.7rem; color:var(--t-orange);">SELECTED CALLOUT</span>
+                                <span id="calloutZoneBadge" class="font-mono" style="font-size:0.7rem; color:var(--text-muted);">MID CONTROL</span>
+                            </div>
+                            <h4 id="calloutTitle" style="font-size:1.25rem; margin-bottom:0.35rem;">Window (Jungle / Sniper's Nest)</h4>
+                            <p id="calloutDesc" style="font-size:0.86rem; color:var(--text-secondary);">
+                                Primary CT AWP perch overlooking Top Mid. Terrorists almost always smoke Window from T-Spawn at round start to deny early picks.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h4 style="font-size:0.95rem; color:var(--text-secondary); margin-bottom:0.65rem;">KEY SITE EXECUTION &amp; UTILITY NOTES</h4>
+                        <ul class="tactical-tips-list" id="mapTipsList"></ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ======================================================================
+         SECTION 3: INTERACTIVE AIM TRAINER / REFLEX MINI-GAME
+         ====================================================================== -->
+    <section id="aim-trainer" class="section">
+        <div class="container">
+            <div class="section-header">
+                <div>
+                    <div class="section-tag">03 // WARMUP &amp; REACTION DIAGNOSTICS</div>
+                    <h2 class="section-title">Aim Lab // Reflex Trainer</h2>
+                </div>
+                <p style="color:var(--text-secondary); max-width:440px; font-size:0.9rem;">
+                    Eliminate crisp head-level targets as quickly and accurately as possible during a 30-second drill. Works with mouse or touch.
+                </p>
+            </div>
+
+            <!-- Live Telemetry Bar -->
+            <div class="aim-hud-bar">
+                <div class="aim-stat-box">
+                    <div class="aim-stat-label">Time Remaining</div>
+                    <div class="aim-stat-value" id="aimTimer" style="color:var(--t-orange);">30.0s</div>
+                </div>
+                <div class="aim-stat-box">
+                    <div class="aim-stat-label">Score</div>
+                    <div class="aim-stat-value" id="aimScore">0</div>
+                </div>
+                <div class="aim-stat-box">
+                    <div class="aim-stat-label">Avg Reaction</div>
+                    <div class="aim-stat-value" id="aimReaction">-- ms</div>
+                </div>
+                <div class="aim-stat-box">
+                    <div class="aim-stat-label">Accuracy</div>
+                    <div class="aim-stat-value" id="aimAccuracy">100%</div>
+                </div>
+                <div class="aim-stat-box" style="grid-column: span 2 / auto;">
+                    <div class="aim-stat-label">Personal Best</div>
+                    <div class="aim-stat-value" id="aimBest" style="color:var(--hud-green);">0</div>
+                </div>
+            </div>
+
+            <!-- Interactive Canvas Arena -->
+            <div class="aim-arena-wrapper hud-frame" id="aimArena">
+                <canvas id="aimCanvas"></canvas>
+
+                <!-- Start / End Overlay -->
+                <div class="aim-overlay" id="aimOverlay">
+                    <span class="badge badge-t" style="margin-bottom:0.75rem;">CS2 WARMUP PROTOCOL</span>
+                    <h3 id="aimOverlayTitle" style="font-size:2.2rem; margin-bottom:0.5rem;">READY FOR FLICK DRILL?</h3>
+                    <p id="aimOverlaySubtitle" style="color:var(--text-secondary); max-width:420px; margin-bottom:1.5rem; font-size:0.92rem;">
+                        Click or tap targets immediately upon spawn. Center-mass bullseyes award bonus points and faster streak multipliers.
+                    </p>
+                    <button type="button" class="btn btn-primary" id="startAimBtn" style="padding:0.8rem 2rem; font-size:1.1rem;">
+                        START 30S DRILL
+                    </button>
+                </div>
+            </div>
+
+            <!-- Difficulty & Controls Footer -->
+            <div class="aim-controls-footer">
+                <div style="display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap;">
+                    <span class="font-mono" style="font-size:0.78rem; color:var(--text-secondary);">DIFFICULTY:</span>
+                    <div class="toggle-group" id="aimDifficultyGroup">
+                        <button type="button" class="toggle-btn" data-diff="easy">SILVER (LARGE)</button>
+                        <button type="button" class="toggle-btn active" data-diff="medium">FACEIT 10 (STANDARD)</button>
+                        <button type="button" class="toggle-btn" data-diff="hard">MAJOR PRO (MICRO)</button>
+                    </div>
+                </div>
+
+                <button type="button" class="btn btn-secondary" id="abortAimBtn" style="padding:0.45rem 1rem; font-size:0.85rem;">
+                    Reset Drill
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ======================================================================
+         SECTION 4: FRANCHISE TIMELINE & ECONOMY CALCULATOR
+         ====================================================================== -->
+    <section id="legacy" class="section" style="border-bottom:none;">
+        <div class="container">
+            <div class="section-header">
+                <div>
+                    <div class="section-tag">04 // 1999 – PRESENT</div>
+                    <h2 class="section-title">Franchise Evolution</h2>
+                </div>
+                <p style="color:var(--text-secondary); max-width:440px; font-size:0.9rem;">
+                    From a Half-Life community mod in 1999 to Counter-Strike 2's Source 2 engine and volumetric smokes.
+                </p>
+            </div>
+
+            <!-- 5-Era Franchise Timeline -->
+            <div class="timeline-grid">
+                <article class="era-card">
+                    <span class="era-year">1999 – 2003</span>
+                    <h3 class="era-title">Counter-Strike 1.6</h3>
+                    <p class="era-desc">
+                        Created by Minh Le and Jess Cliffe as a Half-Life mod before Valve acquired the IP. Defined wallbanging, bunny-hopping, and early LAN esports.
+                    </p>
+                </article>
+
+                <article class="era-card">
+                    <span class="era-year">2004</span>
+                    <h3 class="era-title">Condition Zero</h3>
+                    <p class="era-desc">
+                        Introduced updated character models, bot AI tactical behavior, and single-player Tour of Duty campaigns built on GoldSrc.
+                    </p>
+                </article>
+
+                <article class="era-card">
+                    <span class="era-year">2004</span>
+                    <h3 class="era-title">CS: Source</h3>
+                    <p class="era-desc">
+                        Ported Counter-Strike to the Source engine with Havok physics, dynamic lighting, and updated map geometry across Dust2 and Office.
+                    </p>
+                </article>
+
+                <article class="era-card">
+                    <span class="era-year">2012 – 2023</span>
+                    <h3 class="era-title">CS:GO</h3>
+                    <p class="era-desc">
+                        Launched competitive matchmaking, weapon finishes, Molotovs, and stadium Majors—growing into the most-played game on Steam.
+                    </p>
+                </article>
+
+                <article class="era-card highlight">
+                    <span class="era-year">2023 – PRESENT</span>
+                    <h3 class="era-title" style="color:var(--t-orange);">Counter-Strike 2</h3>
+                    <p class="era-desc">
+                        Built on Source 2 with responsive volumetric smokes, sub-tick server architecture, overhauled maps, and MR12 competitive format.
+                    </p>
+                </article>
+            </div>
+
+            <!-- Interactive Economy & Buy-Round Advisor -->
+            <div class="section-header" style="margin-top:2rem;">
+                <div>
+                    <div class="section-tag">05 // TACTICAL FINANCE</div>
+                    <h2 class="section-title">Economy &amp; Buy-Round Advisor</h2>
+                </div>
+                <p style="color:var(--text-secondary); max-width:440px; font-size:0.9rem;">
+                    Adjust your current bank and loss-bonus streak to get an instant MR12 buy call recommendation.
+                </p>
+            </div>
+
+            <div class="panel hud-frame economy-panel">
+                <div class="econ-controls">
+                    <div class="range-wrap">
+                        <div style="display:flex; justify-content:space-between; font-family:var(--font-mono); font-size:0.8rem;">
+                            <span style="color:var(--text-secondary);">CURRENT CASH</span>
+                            <span id="econCashDisplay" style="color:var(--hud-green); font-weight:700;">$3,400</span>
+                        </div>
+                        <input type="range" id="econCashSlider" min="0" max="16000" step="100" value="3400">
+                    </div>
+
+                    <div class="range-wrap">
+                        <div style="display:flex; justify-content:space-between; font-family:var(--font-mono); font-size:0.8rem;">
+                            <span style="color:var(--text-secondary);">LOSS BONUS STREAK</span>
+                            <span id="econLossDisplay" style="color:var(--t-orange); font-weight:700;">2 LOSSES ($2,400)</span>
+                        </div>
+                        <input type="range" id="econLossSlider" min="0" max="4" step="1" value="2">
+                    </div>
+
+                    <div>
+                        <span class="font-mono" style="display:block; font-size:0.78rem; color:var(--text-secondary); margin-bottom:0.4rem;">ACTIVE FACTION</span>
+                        <div class="toggle-group" style="width:100%;">
+                            <button type="button" class="toggle-btn active" id="econSideT" style="flex:1;">TERRORIST ($3,700 FULL)</button>
+                            <button type="button" class="toggle-btn" id="econSideCT" style="flex:1;">CT SIDE ($4,350 FULL)</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="econ-result-box">
+                    <div>
+                        <span id="econCallBadge" class="badge badge-t" style="margin-bottom:0.5rem;">HALF BUY / FORCE</span>
+                        <h3 id="econCallTitle" style="font-size:1.65rem; margin-bottom:0.35rem;">LIGHT BUY TO $2,000 FLOOR</h3>
+                        <p id="econCallDesc" style="font-size:0.9rem; color:var(--text-secondary);">
+                            Buy Kevlar + Upgraded Pistol (Tec-9/Five-SeveN) or SMG while keeping at least $1,900–$2,000 in reserve so next round's $2,400 loss bonus guarantees a Full Buy.
+                        </p>
+                    </div>
+                    <div style="background:rgba(0,0,0,0.35); padding:1rem; border-radius:var(--radius-sm); border:1px solid var(--border-subtle);">
+                        <div class="font-mono" style="font-size:0.72rem; color:var(--text-muted); margin-bottom:0.35rem;">NEXT ROUND GUARANTEED MIN</div>
+                        <div id="econNextRound" style="font-family:var(--font-display); font-size:1.85rem; font-weight:700; color:var(--hud-green);">$4,300+</div>
+                        <div id="econLoadoutHint" class="font-mono" style="font-size:0.75rem; color:var(--text-secondary); margin-top:0.25rem;">
+                            Rec: Kevlar ($650) + Deagle ($700)
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Reference Buy Tiers -->
+                <div class="buy-tiers">
+                    <div class="tier-card">
+                        <div class="font-mono" style="font-size:0.72rem; color:var(--hud-red);">FULL ECO ($0 – $1,900)</div>
+                        <div style="font-weight:700; font-size:0.95rem; margin:0.25rem 0;">Save Everything</div>
+                        <p style="font-size:0.8rem; color:var(--text-secondary);">Default pistols only. Stack a site as CT or rush a tight angle as T to steal a rifle.</p>
+                    </div>
+                    <div class="tier-card">
+                        <div class="font-mono" style="font-size:0.72rem; color:var(--t-orange);">HALF BUY ($2,000 – $3,600)</div>
+                        <div style="font-weight:700; font-size:0.95rem; margin:0.25rem 0;">Protect Next Round</div>
+                        <p style="font-size:0.8rem; color:var(--text-secondary);">Spend only down to ~$2,000 so next round's loss bonus still affords Rifle + Head Armor.</p>
+                    </div>
+                    <div class="tier-card">
+                        <div class="font-mono" style="font-size:0.72rem; color:#8ba8de;">FORCE BUY (MATCH POINT)</div>
+                        <div style="font-weight:700; font-size:0.95rem; margin:0.25rem 0;">All-In Utility &amp; SMGs</div>
+                        <p style="font-size:0.8rem; color:var(--text-secondary);">MP9 / MAC-10 + Kevlar + Flashbangs. Mandatory on pistol-loss round 2 (T plant) or round 12/24.</p>
+                    </div>
+                    <div class="tier-card">
+                        <div class="font-mono" style="font-size:0.72rem; color:var(--hud-green);">FULL BUY ($4,100 – $5,750)</div>
+                        <div style="font-weight:700; font-size:0.95rem; margin:0.25rem 0;">Primary + Full Nades</div>
+                        <p style="font-size:0.8rem; color:var(--text-secondary);">AK-47 / M4 + Helmet + Smoke, Molotov, Flash, HE (plus Defuse Kit on CT).</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="container">
+            <p style="margin-bottom:0.35rem;">COUNTER-STRIKE 2 // INTERACTIVE TACTICAL HUB &amp; BALLISTICS SHOWCASE</p>
+            <p style="font-size:0.78rem;">Fan-made interactive reference. Counter-Strike and CS2 are trademarks of Valve Corporation.</p>
+        </div>
+    </footer>
+
+    <!-- ======================================================================
+         SELF-CONTAINED APPLICATION LOGIC
+         ====================================================================== -->
+    <script>
+        (function () {
+            'use strict';
+
+            /* ==================================================================
+               1. WEAPON ARSENAL DATA & SPRAY VISUALIZER ENGINE
+               ================================================================== */
+            const WEAPONS = [
+                {
+                    id: 'ak47',
+                    name: 'AK-47',
+                    category: 'ASSAULT RIFLE',
+                    side: 'T',
+                    price: '$2,700',
+                    damage: 36,
+                    rpm: 600,
+                    armorPen: 77.5,
+                    mag: 30,
+                    killAward: '$300',
+                    desc: 'Powerful and reliable, the AK-47 is the cornerstone of Terrorist rifle rounds. Deadly in controlled 2-3 round bursts and lethal with a single headshot even against helmets.',
+                    svg: `<svg viewBox="0 0 360 100" width="320" height="90" fill="none" stroke="#de9b35" stroke-width="2">
+                            <path d="M25 58 L75 45 L110 45 L125 36 L225 36 L235 42 L310 42 L310 48 L245 48 L240 56 L195 56 L185 88 L168 85 L176 56 L130 56 L122 82 L108 80 L114 56 L78 58 L30 76 Z" fill="rgba(222,155,53,0.12)"/>
+                            <line x1="310" y1="45" x2="342" y2="45" stroke-width="3"/>
+                            <line x1="275" y1="34" x2="275" y2="42"/>
+                          </svg>`,
+                    // Normalized recoil coordinates (x: horizontal drift, y: upward climb)
+                    pattern: [
+                        [0,0],[0,-8],[1,-18],[-1,-30],[0,-44],[2,-58],[-2,-72],[4,-82],[10,-88],[18,-90],
+                        [24,-91],[20,-92],[10,-93],[-4,-94],[-18,-93],[-28,-92],[-32,-90],[-25,-89],[-12,-91],[2,-93],
+                        [15,-94],[26,-93],[30,-91],[22,-90],[8,-92],[-8,-94],[-22,-93],[-30,-91],[-18,-92],[0,-94]
+                    ]
+                },
+                {
+                    id: 'm4a1s',
+                    name: 'M4A1-S',
+                    category: 'SILENCED RIFLE',
+                    side: 'CT',
+                    price: '$2,900',
+                    damage: 38,
+                    rpm: 600,
+                    armorPen: 70.0,
+                    mag: 20,
+                    killAward: '$300',
+                    desc: 'Equipped with a detachable suppressor, the M4A1-S provides quieter shots, zero tracers through smoke, and ultra-tight recoil control at the cost of a 20-round magazine.',
+                    svg: `<svg viewBox="0 0 360 100" width="320" height="90" fill="none" stroke="#5d79ae" stroke-width="2">
+                            <path d="M20 46 L82 42 L115 42 L125 35 L215 35 L222 42 L265 42 L265 50 L215 50 L205 56 L172 56 L172 82 L158 82 L158 56 L122 56 L114 82 L100 80 L106 56 L82 56 L20 66 Z" fill="rgba(93,121,174,0.15)"/>
+                            <rect x="265" y="40" width="75" height="12" rx="2" fill="rgba(93,121,174,0.25)"/>
+                          </svg>`,
+                    pattern: [
+                        [0,0],[0,-7],[0,-16],[-1,-26],[0,-37],[1,-48],[2,-58],[1,-66],[-2,-71],[-6,-73],
+                        [-10,-74],[-8,-75],[-2,-75],[6,-74],[12,-73],[14,-72],[10,-73],[3,-74],[-4,-75],[-9,-74]
+                    ]
+                },
+                {
+                    id: 'm4a4',
+                    name: 'M4A4',
+                    category: 'ASSAULT RIFLE',
+                    side: 'CT',
+                    price: '$3,000',
+                    damage: 33,
+                    rpm: 666,
+                    armorPen: 70.0,
+                    mag: 30,
+                    killAward: '$300',
+                    desc: 'More accurate but less damaging than its AK-47 counterpart, the M4A4 excels at anchoring bombsites against multi-man Terrorist rushes thanks to its 666 RPM and 30-round mag.',
+                    svg: `<svg viewBox="0 0 360 100" width="320" height="90" fill="none" stroke="#5d79ae" stroke-width="2">
+                            <path d="M22 46 L85 42 L118 42 L128 34 L225 34 L232 42 L292 42 L292 50 L225 50 L215 56 L180 56 L182 85 L167 85 L165 56 L125 56 L117 82 L103 80 L109 56 L85 56 L22 68 Z" fill="rgba(93,121,174,0.15)"/>
+                            <line x1="292" y1="46" x2="335" y2="46" stroke-width="3"/>
+                          </svg>`,
+                    pattern: [
+                        [0,0],[0,-7],[0,-16],[1,-27],[0,-39],[-1,-51],[1,-62],[4,-71],[9,-76],[14,-78],
+                        [16,-79],[11,-80],[2,-81],[-8,-80],[-17,-79],[-22,-78],[-20,-77],[-12,-78],[-2,-80],[8,-81],
+                        [17,-80],[22,-79],[18,-78],[9,-79],[-3,-80],[-14,-80],[-21,-79],[-15,-78],[-5,-79],[4,-80]
+                    ]
+                },
+                {
+                    id: 'awp',
+                    name: 'AWP',
+                    category: 'SNIPER RIFLE',
+                    side: 'BOTH',
+                    price: '$4,750',
+                    damage: 115,
+                    rpm: 41,
+                    armorPen: 97.5,
+                    mag: 5,
+                    killAward: '$100',
+                    desc: 'High risk and high reward, the infamous AWP is recognizable by its signature report and one-shot, one-kill policy anywhere above the legs.',
+                    svg: `<svg viewBox="0 0 360 100" width="320" height="90" fill="none" stroke="#4ade80" stroke-width="2">
+                            <path d="M18 52 L80 46 L195 46 L205 52 L175 56 L168 74 L154 74 L158 56 L108 56 L102 74 L90 72 L94 56 L22 68 Z" fill="rgba(74,222,128,0.12)"/>
+                            <line x1="195" y1="48" x2="345" y2="48" stroke-width="3"/>
+                            <rect x="115" y="32" width="68" height="9" rx="2" fill="rgba(74,222,128,0.2)"/>
+                          </svg>`,
+                    pattern: [
+                        [0,0],[0,-38],[2,-42],[-2,-40],[0,-41]
+                    ]
+                },
+                {
+                    id: 'deagle',
+                    name: 'DESERT EAGLE',
+                    category: 'HEAVY PISTOL',
+                    side: 'BOTH',
+                    price: '$700',
+                    damage: 53,
+                    rpm: 267,
+                    armorPen: 93.2,
+                    mag: 7,
+                    killAward: '$300',
+                    desc: 'As expensive as it is powerful, the Desert Eagle is an iconic pistol that is difficult to master but surprisingly accurate at long range with deadly headshot potential.',
+                    svg: `<svg viewBox="0 0 360 100" width="260" height="90" fill="none" stroke="#de9b35" stroke-width="2.2">
+                            <path d="M115 32 L245 32 L245 48 L175 48 L162 82 L132 82 L144 48 L115 48 Z" fill="rgba(222,155,53,0.15)"/>
+                            <line x1="125" y1="39" x2="235" y2="39"/>
+                          </svg>`,
+                    pattern: [
+                        [0,0],[-2,-24],[3,-48],[-4,-68],[5,-82],[-3,-90],[2,-94]
+                    ]
+                },
+                {
+                    id: 'usps',
+                    name: 'USP-S',
+                    category: 'CT STARTER PISTOL',
+                    side: 'CT',
+                    price: '$200',
+                    damage: 35,
+                    rpm: 352,
+                    armorPen: 50.5,
+                    mag: 12,
+                    killAward: '$300',
+                    desc: 'A fan favorite from Counter-Strike: Source, the Silenced USP Pistol has a detachable silencer that gives shots less recoil while suppressing attention-getting noise.',
+                    svg: `<svg viewBox="0 0 360 100" width="270" height="90" fill="none" stroke="#5d79ae" stroke-width="2">
+                            <path d="M95 36 L195 36 L195 50 L142 50 L132 80 L108 80 L118 50 L95 50 Z" fill="rgba(93,121,174,0.15)"/>
+                            <rect x="195" y="38" width="68" height="10" rx="2" fill="rgba(93,121,174,0.25)"/>
+                          </svg>`,
+                    pattern: [
+                        [0,0],[0,-10],[1,-21],[-1,-32],[1,-42],[-2,-50],[2,-56],[0,-60],[-2,-63],[2,-65],[-1,-66],[1,-67]
+                    ]
+                },
+                {
+                    id: 'glock',
+                    name: 'GLOCK-18',
+                    category: 'T STARTER PISTOL',
+                    side: 'T',
+                    price: '$200',
+                    damage: 30,
+                    rpm: 400,
+                    armorPen: 47.0,
+                    mag: 20,
+                    killAward: '$300',
+                    desc: 'The Glock 18 is a serviceable first-round pistol that works best against unarmored opponents and is capable of firing three-round bursts while moving.',
+                    svg: `<svg viewBox="0 0 360 100" width="260" height="90" fill="none" stroke="#de9b35" stroke-width="2">
+                            <path d="M115 36 L225 36 L225 50 L162 50 L152 80 L128 80 L138 50 L115 50 Z" fill="rgba(222,155,53,0.15)"/>
+                          </svg>`,
+                    pattern: [
+                        [0,0],[0,-9],[1,-19],[-1,-29],[0,-39],[2,-48],[-2,-55],[3,-60],[-3,-63],[2,-65],
+                        [0,-66],[-2,-67],[3,-67],[-3,-66],[2,-67],[-1,-68],[2,-68],[-2,-67],[1,-68],[0,-68]
+                    ]
+                }
+            ];
+
+            let currentWeapon = WEAPONS[0];
+            let sprayMode = 'recoil'; // 'recoil' | 'comp'
+            let sprayShotIndex = 0;
+            let sprayAnimTimer = null;
+
+            const weaponTabsEl = document.getElementById('weaponTabs');
+            const sprayCanvas = document.getElementById('sprayCanvas');
+            const sprayCtx = sprayCanvas.getContext('2d');
+
+            function initWeaponTabs() {
+                weaponTabsEl.innerHTML = '';
+                WEAPONS.forEach((w) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'weapon-tab' + (w.id === currentWeapon.id ? ' active' : '');
+                    btn.innerHTML = `<span>${w.name}</span><span class="font-mono" style="font-size:0.72rem; opacity:0.7;">${w.price}</span>`;
+                    btn.addEventListener('click', () => selectWeapon(w));
+                    weaponTabsEl.appendChild(btn);
+                });
+            }
+
+            function selectWeapon(weapon) {
+                currentWeapon = weapon;
+                initWeaponTabs();
+
+                // Update details panel
+                document.getElementById('weaponName').textContent = weapon.name;
+                document.getElementById('weaponCategory').textContent = weapon.category;
+                document.getElementById('weaponPrice').textContent = weapon.price;
+                document.getElementById('weaponDesc').textContent = weapon.desc;
+                document.getElementById('weaponSvgContainer').innerHTML = weapon.svg;
+
+                const badge = document.getElementById('weaponFactionBadge');
+                if (weapon.side === 'T') {
+                    badge.className = 'badge badge-t';
+                    badge.textContent = 'T-SIDE ONLY';
+                } else if (weapon.side === 'CT') {
+                    badge.className = 'badge badge-ct';
+                    badge.textContent = 'CT-SIDE ONLY';
+                } else {
+                    badge.className = 'badge badge-both';
+                    badge.textContent = 'T & CT AVAILABLE';
+                }
+
+                // Update stat bars
+                document.getElementById('statDamageText').textContent = weapon.damage;
+                document.getElementById('statDamageBar').style.width = Math.min(100, (weapon.damage / 115) * 100) + '%';
+
+                document.getElementById('statRpmText').textContent = weapon.rpm + ' RPM';
+                document.getElementById('statRpmBar').style.width = Math.min(100, (weapon.rpm / 800) * 100) + '%';
+
+                document.getElementById('statArmorText').textContent = weapon.armorPen + '%';
+                document.getElementById('statArmorBar').style.width = weapon.armorPen + '%';
+
+                document.getElementById('statMagText').textContent = `${weapon.mag} / ${weapon.killAward}`;
+                document.getElementById('statMagBar').style.width = Math.min(100, (weapon.mag / 30) * 100) + '%';
+
+                document.getElementById('spraySubtitle').textContent = `${weapon.mag}-ROUND MAGAZINE PATTERN`;
+                animateSprayPattern();
+            }
+
+            function resizeSprayCanvas() {
+                const rect = sprayCanvas.parentElement.getBoundingClientRect();
+                const dpr = window.devicePixelRatio || 1;
+                sprayCanvas.width = rect.width * dpr;
+                sprayCanvas.height = rect.height * dpr;
+                sprayCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                renderSprayCanvas();
+            }
+
+            function renderSprayCanvas() {
+                const rect = sprayCanvas.parentElement.getBoundingClientRect();
+                const w = rect.width;
+                const h = rect.height;
+
+                sprayCtx.clearRect(0, 0, w, h);
+
+                // Tactical Grid
+                sprayCtx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+                sprayCtx.lineWidth = 1;
+                const step = 28;
+                for (let x = w / 2 % step; x < w; x += step) {
+                    sprayCtx.beginPath();
+                    sprayCtx.moveTo(x, 0);
+                    sprayCtx.lineTo(x, h);
+                    sprayCtx.stroke();
+                }
+                for (let y = h / 2 % step; y < h; y += step) {
+                    sprayCtx.beginPath();
+                    sprayCtx.moveTo(0, y);
+                    sprayCtx.lineTo(w, y);
+                    sprayCtx.stroke();
+                }
+
+                // Origin Crosshair (Center-bottom for recoil, Center-top for compensation)
+                const originX = w * 0.5;
+                const originY = sprayMode === 'recoil' ? h * 0.78 : h * 0.24;
+
+                // Subtle Silhouette Head/Torso Target Reference
+                sprayCtx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+                sprayCtx.lineWidth = 1.5;
+                sprayCtx.beginPath();
+                sprayCtx.arc(originX, originY - 12, 16, 0, Math.PI * 2); // Head
+                sprayCtx.stroke();
+                sprayCtx.beginPath();
+                sprayCtx.roundRect(originX - 32, originY + 8, 64, 70, 12); // Chest
+                sprayCtx.stroke();
+
+                // Origin reticle
+                sprayCtx.strokeStyle = '#4ade80';
+                sprayCtx.lineWidth = 1.5;
+                sprayCtx.beginPath();
+                sprayCtx.moveTo(originX - 10, originY);
+                sprayCtx.lineTo(originX + 10, originY);
+                sprayCtx.moveTo(originX, originY - 10);
+                sprayCtx.lineTo(originX, originY + 10);
+                sprayCtx.stroke();
+
+                const pts = currentWeapon.pattern;
+                const scale = Math.min(w, h) / 165;
+                const sign = sprayMode === 'recoil' ? 1 : -1;
+
+                // Draw connecting trajectory line
+                if (sprayShotIndex > 0) {
+                    sprayCtx.beginPath();
+                    sprayCtx.strokeStyle = sprayMode === 'recoil' ? 'rgba(222, 155, 53, 0.45)' : 'rgba(93, 121, 174, 0.55)';
+                    sprayCtx.lineWidth = 2;
+                    for (let i = 0; i < sprayShotIndex && i < pts.length; i++) {
+                        const px = originX + pts[i][0] * scale * sign;
+                        const py = originY + pts[i][1] * scale * sign;
+                        if (i === 0) sprayCtx.moveTo(px, py);
+                        else sprayCtx.lineTo(px, py);
+                    }
+                    sprayCtx.stroke();
+                }
+
+                // Draw bullet decals
+                for (let i = 0; i < sprayShotIndex && i < pts.length; i++) {
+                    const px = originX + pts[i][0] * scale * sign;
+                    const py = originY + pts[i][1] * scale * sign;
+                    const isLatest = i === sprayShotIndex - 1;
+
+                    sprayCtx.beginPath();
+                    sprayCtx.arc(px, py, isLatest ? 5.5 : 3.8, 0, Math.PI * 2);
+                    sprayCtx.fillStyle = isLatest
+                        ? '#ffffff'
+                        : (sprayMode === 'recoil' ? '#de9b35' : '#5d79ae');
+                    sprayCtx.fill();
+
+                    if (isLatest) {
+                        sprayCtx.beginPath();
+                        sprayCtx.arc(px, py, 10, 0, Math.PI * 2);
+                        sprayCtx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+                        sprayCtx.lineWidth = 1.5;
+                        sprayCtx.stroke();
+                    }
+                }
+
+                document.getElementById('bulletCounter').textContent = `SHOT ${Math.min(sprayShotIndex, pts.length)} / ${pts.length}`;
+            }
+
+            function animateSprayPattern() {
+                if (sprayAnimTimer) clearInterval(sprayAnimTimer);
+                sprayShotIndex = 0;
+                renderSprayCanvas();
+
+                const intervalMs = Math.max(45, Math.round(60000 / currentWeapon.rpm));
+                sprayAnimTimer = setInterval(() => {
+                    sprayShotIndex++;
+                    renderSprayCanvas();
+                    if (sprayShotIndex >= currentWeapon.pattern.length) {
+                        clearInterval(sprayAnimTimer);
+                    }
+                }, intervalMs);
+            }
+
+            document.getElementById('fireSprayBtn').addEventListener('click', animateSprayPattern);
+            document.getElementById('resetSprayBtn').addEventListener('click', () => {
+                if (sprayAnimTimer) clearInterval(sprayAnimTimer);
+                sprayShotIndex = 0;
+                renderSprayCanvas();
+            });
+
+            document.getElementById('modeRecoilBtn').addEventListener('click', function () {
+                sprayMode = 'recoil';
+                this.classList.add('active');
+                document.getElementById('modeCompBtn').classList.remove('active');
+                renderSprayCanvas();
+            });
+
+            document.getElementById('modeCompBtn').addEventListener('click', function () {
+                sprayMode = 'comp';
+                this.classList.add('active');
+                document.getElementById('modeRecoilBtn').classList.remove('active');
+                renderSprayCanvas();
+            });
+
+            /* ==================================================================
+               2. ACTIVE DUTY MAP POOL & CALLOUTS EXPLORER
+               ================================================================== */
+            const MAPS = [
+                {
+                    id: 'mirage',
+                    name: 'MIRAGE',
+                    tag: 'ACTIVE DUTY',
+                    overview: 'Set in a Middle Eastern fortress town, Mirage is Counter-Strike\'s quintessential mid-control map. Winning Mid opens splits into both A and B bombsites.',
+                    schematic: `<svg viewBox="0 0 400 300" fill="none">
+                        <rect width="400" height="300" fill="#080a0d"/>
+                        <!-- Map Lanes -->
+                        <path d="M55 150 L130 150 L130 70 L280 70 L280 120 L345 120 L345 235 L250 235 L250 185 L130 185 L130 245 L75 245 L75 185" stroke="#263040" stroke-width="26" stroke-linejoin="round"/>
+                        <path d="M185 70 L185 215 L250 215" stroke="#263040" stroke-width="20" stroke-linejoin="round"/>
+                        <!-- Site Zones -->
+                        <rect x="265" y="45" width="55" height="45" rx="4" fill="rgba(248,113,113,0.18)" stroke="#f87171" stroke-dasharray="3 3"/>
+                        <rect x="65" y="215" width="55" height="45" rx="4" fill="rgba(248,113,113,0.18)" stroke="#f87171" stroke-dasharray="3 3"/>
+                        <text x="42" y="140" fill="#de9b35" font-family="monospace" font-size="10" font-weight="bold">T SPAWN</text>
+                        <text x="315" y="165" fill="#5d79ae" font-family="monospace" font-size="10" font-weight="bold">CT SPAWN</text>
+                    </svg>`,
+                    callouts: [
+                        { name: 'A SITE', zone: 'BOMBSITE A', x: 73, y: 22, isSite: true, desc: 'Open bombsite anchored by Triple Box, Firebox, and Stairs. Standard T executes rely on smoking CT Spawn, Jungle, and Stairs simultaneously.' },
+                        { name: 'WINDOW', zone: 'MID CONTROL', x: 52, y: 45, isSite: false, desc: 'Primary CT AWP perch overlooking Top Mid. Terrorists almost always throw an instant Window smoke from T-Spawn to take Mid control.' },
+                        { name: 'CONNECTOR', zone: 'MID / A LINK', x: 63, y: 38, isSite: false, desc: 'Crucial rotation stair linking Mid to A Site. Controlling Connector splits CT rotations and isolates A anchors.' },
+                        { name: 'CATWALK', zone: 'MID / B LINK', x: 43, y: 58, isSite: false, desc: 'Elevated flank route from Mid into B Short. A fast Catwalk split catches B-site anchors off guard.' },
+                        { name: 'B APARTMENTS', zone: 'B APPROACH', x: 22, y: 62, isSite: false, desc: 'Tight indoor corridor leading onto B Balcony. Susceptible to early CT incendiary grenades and Van/Bench crossfires.' },
+                        { name: 'B SITE', zone: 'BOMBSITE B', x: 23, y: 79, isSite: true, desc: 'Compact bombsite featuring Van, Bench, and Market window. Retaking B as CT requires coordinated flashes through Market and Short.' }
+                    ],
+                    tips: [
+                        { side: 'T', text: 'Learn the 3-smoke A-execute (CT, Jungle, Stairs) plus a Molotov under Palace/Sandwich.' },
+                        { side: 'CT', text: 'Use instant Mid Window smoke counters and fight for Top Mid info early with an HE + flash combo.' }
+                    ]
+                },
+                {
+                    id: 'inferno',
+                    name: 'INFERNO',
+                    tag: 'ACTIVE DUTY',
+                    overview: 'Narrow cobblestone streets and deep utility battles define Inferno. Banana control is the focal point of every round, dictating rotations across the entire map.',
+                    schematic: `<svg viewBox="0 0 400 300" fill="none">
+                        <rect width="400" height="300" fill="#080a0d"/>
+                        <path d="M50 220 L135 220 L135 135 L210 135 L210 75 L325 75 L325 225 L235 225 L235 165" stroke="#263040" stroke-width="24" stroke-linejoin="round"/>
+                        <path d="M135 135 L135 65 L175 65" stroke="#263040" stroke-width="18" stroke-linejoin="round"/>
+                        <rect x="295" y="185" width="55" height="50" rx="4" fill="rgba(248,113,113,0.18)" stroke="#f87171" stroke-dasharray="3 3"/>
+                        <rect x="155" y="42" width="55" height="45" rx="4" fill="rgba(248,113,113,0.18)" stroke="#f87171" stroke-dasharray="3 3"/>
+                        <text x="35" y="245" fill="#de9b35" font-family="monospace" font-size="10" font-weight="bold">T SPAWN</text>
+                        <text x="315" y="110" fill="#5d79ae" font-family="monospace" font-size="10" font-weight="bold">CT SPAWN</text>
+                    </svg>`,
+                    callouts: [
+                        { name: 'BANANA', zone: 'B CHOKEPOINT', x: 34, y: 46, isSite: false, desc: 'Narrow alleyway leading to B Site. Expect heavy early-round Molotov and HE grenade exchanges to claim Car and Half-Wall.' },
+                        { name: 'B SITE', zone: 'BOMBSITE B', x: 45, y: 21, isSite: true, desc: 'Enclosed bombsite with First/Second Oranges, New Box, and Coffins. Smoking CT Spawn and Coffins isolates the site.' },
+                        { name: 'TOP MID / BRACKETS', zone: 'A APPROACH', x: 52, y: 45, isSite: false, desc: 'Fork separating Boiler/Short A from Long A/Arch. T-side teams use smokes to cross safely toward Arch or Apartments.' },
+                        { name: 'A APARTMENTS', zone: 'A FLANK', x: 60, y: 65, isSite: false, desc: 'Second-floor hallway overlooking A Pit and Graveyard. Crucial for pinching A anchors during a site execute.' },
+                        { name: 'A SITE (PIT)', zone: 'BOMBSITE A', x: 80, y: 70, isSite: true, desc: 'Multi-angle site anchored by Pit, Graveyard, and Site boxes. Clearing Pit with a Molotov is mandatory before planting.' }
+                    ],
+                    tips: [
+                        { side: 'T', text: 'Save late-round utility—Inferno executes often happen in the final 25 seconds after baiting CT smokes.' },
+                        { side: 'CT', text: 'Double-nade Banana at round start to chip T health and force early smoke usage.' }
+                    ]
+                },
+                {
+                    id: 'dust2',
+                    name: 'DUST II',
+                    tag: 'ACTIVE DUTY',
+                    overview: 'The most iconic map in FPS history. Dust II rewards raw aim duels, fast Long A doors control, and Mid-to-B splits through CT Mid.',
+                    schematic: `<svg viewBox="0 0 400 300" fill="none">
+                        <rect width="400" height="300" fill="#080a0d"/>
+                        <path d="M180 255 L180 155 L90 155 L90 65 L145 65 L145 110 L265 110 L265 55 L335 55 L335 215 L265 215 L265 155 L180 155" stroke="#263040" stroke-width="24" stroke-linejoin="round"/>
+                        <rect x="305" y="42" width="52" height="45" rx="4" fill="rgba(248,113,113,0.18)" stroke="#f87171" stroke-dasharray="3 3"/>
+                        <rect x="75" y="45" width="52" height="45" rx="4" fill="rgba(248,113,113,0.18)" stroke="#f87171" stroke-dasharray="3 3"/>
+                        <text x="155" y="278" fill="#de9b35" font-family="monospace" font-size="10" font-weight="bold">T SPAWN</text>
+                        <text x="235" y="100" fill="#5d79ae" font-family="monospace" font-size="10" font-weight="bold">CT SPAWN</text>
+                    </svg>`,
+                    callouts: [
+                        { name: 'LONG A', zone: 'A APPROACH', x: 83, y: 55, isSite: false, desc: 'Wide open corridor contested immediately off spawn with flashbangs over Long Doors.' },
+                        { name: 'A SITE', zone: 'BOMBSITE A', x: 82, y: 21, isSite: true, desc: 'Elevated platform overlooking Long and Catwalk. Cross-smoke denies CT rotations from CT Spawn.' },
+                        { name: 'XBOX / MID', zone: 'MID CONTROL', x: 45, y: 52, isSite: false, desc: 'Central box allowing Terrorists to boost onto Catwalk without exposing themselves to Mid Doors.' },
+                        { name: 'CATWALK / SHORT', zone: 'A SPLIT', x: 58, y: 37, isSite: false, desc: 'Tight ramp leading directly onto A Site. Pairing a Short push with Long control creates a devastating pincer.' },
+                        { name: 'B SITE', zone: 'BOMBSITE B', x: 25, y: 22, isSite: true, desc: 'Fortress-like site entered via Upper Tunnels, Window, or B Doors. Difficult to retake once Terrorists establish post-plant positions.' }
+                    ],
+                    tips: [
+                        { side: 'T', text: 'Smoke Xbox from T-Spawn every default round to unlock Catwalk pressure without taking sniper fire.' },
+                        { side: 'CT', text: 'Support your Long A player with early flashes from Car/A-Site—losing Long early forces awkward retakes.' }
+                    ]
+                },
+                {
+                    id: 'nuke',
+                    name: 'NUKE',
+                    tag: 'ACTIVE DUTY',
+                    overview: 'A vertical, two-tiered nuclear facility where sound cues and rapid rotations define gameplay. Outside control grants Terrorists access to Secret and B Site.',
+                    schematic: `<svg viewBox="0 0 400 300" fill="none">
+                        <rect width="400" height="300" fill="#080a0d"/>
+                        <path d="M55 150 L150 150 L150 85 L270 85 L270 150 L345 150" stroke="#263040" stroke-width="24" stroke-linejoin="round"/>
+                        <path d="M120 150 L120 235 L295 235 L295 150" stroke="#263040" stroke-width="20" stroke-linejoin="round"/>
+                        <rect x="190" y="65" width="55" height="45" rx="4" fill="rgba(248,113,113,0.18)" stroke="#f87171" stroke-dasharray="3 3"/>
+                        <rect x="190" y="130" width="55" height="45" rx="4" fill="rgba(93,121,174,0.22)" stroke="#5d79ae" stroke-dasharray="3 3"/>
+                        <text x="35" y="130" fill="#de9b35" font-family="monospace" font-size="10" font-weight="bold">T SPAWN</text>
+                        <text x="315" y="130" fill="#5d79ae" font-family="monospace" font-size="10" font-weight="bold">CT SPAWN</text>
+                    </svg>`,
+                    callouts: [
+                        { name: 'A SITE (UPPER)', zone: 'UPPER LEVEL', x: 54, y: 29, isSite: true, desc: 'Upper reactor room featuring Heaven, Hut, and Squeaky. Fast Vent dives allow immediate drops to B Site.' },
+                        { name: 'B SITE (LOWER)', zone: 'LOWER LEVEL', x: 54, y: 50, isSite: true, desc: 'Subterranean reactor core accessible via Ramp, Vents, or Secret stairs. Very strong post-plant hold positions.' },
+                        { name: 'OUTSIDE / SECRET', zone: 'FLANK LANE', x: 52, y: 78, isSite: false, desc: 'Open yard connecting T-Spawn to Secret stairs. Terrorists throw a 2-smoke Outside wall to cross safely.' },
+                        { name: 'RAMP', zone: 'B CHOKEPOINT', x: 38, y: 50, isSite: false, desc: 'Primary upper-to-lower connector. Holding Ramp prevents Terrorists from walking directly onto B Site.' }
+                    ],
+                    tips: [
+                        { side: 'T', text: 'Master the Outside smoke wall (Red Box to Secret) to deny CT Garage AWPers.' },
+                        { side: 'CT', text: 'Listen carefully for glass breaks and Vent drops—upper and lower bombsites share the same radar footprint.' }
+                    ]
+                },
+                {
+                    id: 'ancient',
+                    name: 'ANCIENT',
+                    tag: 'ACTIVE DUTY',
+                    overview: 'Set inside an overgrown Mesoamerican temple complex, Ancient centers on high-tempo Mid fights and tight stone corridors leading into A and B.',
+                    schematic: `<svg viewBox="0 0 400 300" fill="none">
+                        <rect width="400" height="300" fill="#080a0d"/>
+                        <path d="M195 255 L195 150 L95 150 L95 75 L165 75 L165 115 L245 115 L245 75 L315 75 L315 165 L245 165" stroke="#263040" stroke-width="24" stroke-linejoin="round"/>
+                        <rect x="80" y="55" width="52" height="45" rx="4" fill="rgba(248,113,113,0.18)" stroke="#f87171" stroke-dasharray="3 3"/>
+                        <rect x="275" y="55" width="52" height="45" rx="4" fill="rgba(248,113,113,0.18)" stroke="#f87171" stroke-dasharray="3 3"/>
+                        <text x="172" y="278" fill="#de9b35" font-family="monospace" font-size="10" font-weight="bold">T SPAWN</text>
+                        <text x="180" y="52" fill="#5d79ae" font-family="monospace" font-size="10" font-weight="bold">CT SPAWN</text>
+                    </svg>`,
+                    callouts: [
+                        { name: 'MID / RED ROOM', zone: 'CENTER CONTROL', x: 49, y: 48, isSite: false, desc: 'Contested plaza at round start. Both sides throw instant Molotovs and HE grenades down Mid and Elbow.' },
+                        { name: 'DONUT', zone: 'A / MID LINK', x: 38, y: 38, isSite: false, desc: 'Circular temple room linking Mid to A Site. Smoking Donut is standard for both A executes and Mid splits.' },
+                        { name: 'A SITE', zone: 'BOMBSITE A', x: 26, y: 26, isSite: true, desc: 'Open temple courtyard with Triple Box and Temple exit. Vulnerable to splits from A Main and Donut.' },
+                        { name: 'B SITE / CAVE', zone: 'BOMBSITE B', x: 75, y: 26, isSite: true, desc: 'Anchored around Pillar, Cave (Jaguar), and B Ramp. Taking Cave control gives Terrorists a dominant post-plant.' }
+                    ],
+                    tips: [
+                        { side: 'T', text: 'Throw instant Mid Red-Room smoke from T-Spawn so your Mid pack can beat CTs to Elbow.' },
+                        { side: 'CT', text: 'Coordinate instant B-Ramp Molotov + HE combos to stop fast 5-man B rushes.' }
+                    ]
+                },
+                {
+                    id: 'anubis',
+                    name: 'ANUBIS',
+                    tag: 'ACTIVE DUTY',
+                    overview: 'A vibrant Egyptian canal map with water drops, tight connectors, and T-sided mid-round flexibility. Controlling Water/Canal unlocks rapid splits.',
+                    schematic: `<svg viewBox="0 0 400 300" fill="none">
+                        <rect width="400" height="300" fill="#080a0d"/>
+                        <path d="M195 255 L195 160 L105 160 L105 70 L175 70 L175 125 L295 125 L295 70 L235 70" stroke="#263040" stroke-width="24" stroke-linejoin="round"/>
+                        <path d="M145 160 L145 205 L245 205 L245 125" stroke="#1e3a5f" stroke-width="18" stroke-linejoin="round"/>
+                        <rect x="85" y="52" width="52" height="45" rx="4" fill="rgba(248,113,113,0.18)" stroke="#f87171" stroke-dasharray="3 3"/>
+                        <rect x="265" y="52" width="52" height="45" rx="4" fill="rgba(248,113,113,0.18)" stroke="#f87171" stroke-dasharray="3 3"/>
+                        <text x="172" y="278" fill="#de9b35" font-family="monospace" font-size="10" font-weight="bold">T SPAWN</text>
+                        <text x="180" y="52" fill="#5d79ae" font-family="monospace" font-size="10" font-weight="bold">CT SPAWN</text>
+                    </svg>`,
+                    callouts: [
+                        { name: 'WATER / CANAL', zone: 'LOWER CONTROL', x: 48, y: 68, isSite: false, desc: 'Submerged canal connecting Mid Bridge to Connector (E-Box) and A Main. Primary battleground for map control.' },
+                        { name: 'CONNECTOR (E-BOX)', zone: 'B SPLIT', x: 37, y: 42, isSite: false, desc: 'Tight doorway linking Water directly onto B Site. Smoking Street and Palace while pushing Connector overwhelms B.' },
+                        { name: 'B SITE', zone: 'BOMBSITE B', x: 27, y: 24, isSite: true, desc: 'Pillar-heavy bombsite with long sightlines from Street and CT Cave.' },
+                        { name: 'A SITE', zone: 'BOMBSITE A', x: 73, y: 24, isSite: true, desc: 'Accessible via A Main and Walkway/Heaven. Smoke Camera and Heaven to isolate site anchors.' }
+                    ],
+                    tips: [
+                        { side: 'T', text: 'Drop silently into Water from Bridge and pressure Connector early to force CT utility.' },
+                        { side: 'CT', text: 'Fight aggressively for Water control with an AWP or dual-rifler setup rather than sitting passively on sites.' }
+                    ]
+                }
+            ];
+
+            let currentMap = MAPS[0];
+            let currentCallout = MAPS[0].callouts[1];
+
+            const mapTabsEl = document.getElementById('mapTabs');
+            const radarViewportEl = document.getElementById('radarViewport');
+
+            function initMapTabs() {
+                mapTabsEl.innerHTML = '';
+                MAPS.forEach((m) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'map-btn' + (m.id === currentMap.id ? ' active' : '');
+                    btn.textContent = m.name;
+                    btn.addEventListener('click', () => selectMap(m));
+                    mapTabsEl.appendChild(btn);
+                });
+            }
+
+            function selectMap(map) {
+                currentMap = map;
+                currentCallout = map.callouts[0];
+                initMapTabs();
+
+                document.getElementById('mapTitle').textContent = map.name;
+                document.getElementById('mapMeta').textContent = map.tag;
+                document.getElementById('mapOverview').textContent = map.overview;
+
+                // Render SVG + Interactive Callout Pins
+                radarViewportEl.innerHTML = map.schematic;
+                map.callouts.forEach((c) => {
+                    const pin = document.createElement('button');
+                    pin.type = 'button';
+                    pin.className = 'callout-pin' + (c.isSite ? ' site-pin' : '') + (c.name === currentCallout.name ? ' active' : '');
+                    pin.style.left = c.x + '%';
+                    pin.style.top = c.y + '%';
+                    pin.textContent = c.name;
+                    pin.addEventListener('click', () => selectCallout(c));
+                    radarViewportEl.appendChild(pin);
+                });
+
+                // Render Tips
+                const tipsList = document.getElementById('mapTipsList');
+                tipsList.innerHTML = '';
+                map.tips.forEach((t) => {
+                    const li = document.createElement('li');
+                    const badgeClass = t.side === 'T' ? 'badge-t' : 'badge-ct';
+                    li.innerHTML = `<span class="tip-tag ${badgeClass}">${t.side}-SIDE</span><span>${t.text}</span>`;
+                    tipsList.appendChild(li);
+                });
+
+                updateCalloutCard();
+            }
+
+            function selectCallout(callout) {
+                currentCallout = callout;
+                const pins = radarViewportEl.querySelectorAll('.callout-pin');
+                pins.forEach((p) => {
+                    p.classList.toggle('active', p.textContent === callout.name);
+                });
+                updateCalloutCard();
+            }
+
+            function updateCalloutCard() {
+                document.getElementById('calloutTitle').textContent = currentCallout.name;
+                document.getElementById('calloutZoneBadge').textContent = currentCallout.zone;
+                document.getElementById('calloutDesc').textContent = currentCallout.desc;
+            }
+
+            /* ==================================================================
+               3. INTERACTIVE AIM TRAINER / REFLEX MINI-GAME
+               ================================================================== */
+            const aimCanvas = document.getElementById('aimCanvas');
+            const aimCtx = aimCanvas.getContext('2d');
+            const aimOverlay = document.getElementById('aimOverlay');
+
+            const DIFFICULTY_CONFIG = {
+                easy: { radius: 34, label: 'SILVER' },
+                medium: { radius: 24, label: 'FACEIT 10' },
+                hard: { radius: 16, label: 'MAJOR PRO' }
+            };
+
+            let aimDifficulty = 'medium';
+            let aimRunning = false;
+            let aimTimeLeft = 30.0;
+            let aimScore = 0;
+            let aimHits = 0;
+            let aimShots = 0;
+            let aimReactionTimes = [];
+            let aimBestScore = 0;
+            let aimTarget = null;
+            let aimParticles = [];
+            let aimLastFrameTime = 0;
+            let aimRafId = null;
+
+            function resizeAimCanvas() {
+                const rect = aimCanvas.parentElement.getBoundingClientRect();
+                const dpr = window.devicePixelRatio || 1;
+                aimCanvas.width = rect.width * dpr;
+                aimCanvas.height = rect.height * dpr;
+                aimCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                if (!aimRunning) drawAimIdleGrid();
+            }
+
+            function drawAimIdleGrid() {
+                const rect = aimCanvas.parentElement.getBoundingClientRect();
+                const w = rect.width;
+                const h = rect.height;
+                aimCtx.clearRect(0, 0, w, h);
+
+                aimCtx.strokeStyle = 'rgba(255,255,255,0.04)';
+                aimCtx.lineWidth = 1;
+                for (let x = 0; x < w; x += 40) {
+                    aimCtx.beginPath(); aimCtx.moveTo(x, 0); aimCtx.lineTo(x, h); aimCtx.stroke();
+                }
+                for (let y = 0; y < h; y += 40) {
+                    aimCtx.beginPath(); aimCtx.moveTo(0, y); aimCtx.lineTo(w, y); aimCtx.stroke();
+                }
+            }
+
+            function spawnAimTarget() {
+                const rect = aimCanvas.parentElement.getBoundingClientRect();
+                const r = DIFFICULTY_CONFIG[aimDifficulty].radius;
+                const padding = r + 24;
+                const x = padding + Math.random() * Math.max(10, rect.width - padding * 2);
+                const y = padding + Math.random() * Math.max(10, rect.height - padding * 2);
+
+                aimTarget = {
+                    x,
+                    y,
+                    r,
+                    spawnTime: performance.now(),
+                    scale: 0.2
+                };
+            }
+
+            function spawnHitParticles(x, y, color) {
+                for (let i = 0; i < 12; i++) {
+                    const angle = (Math.PI * 2 * i) / 12 + Math.random() * 0.3;
+                    const speed = 70 + Math.random() * 140;
+                    aimParticles.push({
+                        x,
+                        y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        alpha: 1,
+                        color
+                    });
+                }
+            }
+
+            function startAimDrill() {
+                aimRunning = true;
+                aimTimeLeft = 30.0;
+                aimScore = 0;
+                aimHits = 0;
+                aimShots = 0;
+                aimReactionTimes = [];
+                aimParticles = [];
+
+                aimOverlay.classList.add('hidden');
+                updateAimHud();
+                spawnAimTarget();
+
+                aimLastFrameTime = performance.now();
+                if (aimRafId) cancelAnimationFrame(aimRafId);
+                aimRafId = requestAnimationFrame(aimLoop);
+            }
+
+            function endAimDrill(aborted = false) {
+                aimRunning = false;
+                if (aimRafId) cancelAnimationFrame(aimRafId);
+
+                if (!aborted && aimScore > aimBestScore) {
+                    aimBestScore = aimScore;
+                }
+                updateAimHud();
+
+                const avgMs = aimReactionTimes.length
+                    ? Math.round(aimReactionTimes.reduce((a, b) => a + b, 0) / aimReactionTimes.length)
+                    : 0;
+                const acc = aimShots > 0 ? Math.round((aimHits / aimShots) * 100) : 100;
+
+                document.getElementById('aimOverlayTitle').textContent = aborted ? 'DRILL RESET' : `FINAL SCORE: ${aimScore}`;
+                document.getElementById('aimOverlaySubtitle').textContent = aborted
+                    ? 'Select your difficulty below and launch a fresh 30-second reflex session.'
+                    : `Targets Hit: ${aimHits} • Accuracy: ${acc}% • Avg Reaction: ${avgMs > 0 ? avgMs + ' ms' : '--'}`;
+                document.getElementById('startAimBtn').textContent = 'PLAY AGAIN';
+                aimOverlay.classList.remove('hidden');
+            }
+
+            function updateAimHud() {
+                document.getElementById('aimTimer').textContent = Math.max(0, aimTimeLeft).toFixed(1) + 's';
+                document.getElementById('aimScore').textContent = aimScore;
+                document.getElementById('aimBest').textContent = aimBestScore;
+
+                const acc = aimShots > 0 ? Math.round((aimHits / aimShots) * 100) : 100;
+                document.getElementById('aimAccuracy').textContent = acc + '%';
+
+                if (aimReactionTimes.length > 0) {
+                    const avg = Math.round(aimReactionTimes.reduce((a, b) => a + b, 0) / aimReactionTimes.length);
+                    document.getElementById('aimReaction').textContent = avg + ' ms';
+                } else {
+                    document.getElementById('aimReaction').textContent = '-- ms';
+                }
+            }
+
+            function aimLoop(now) {
+                if (!aimRunning) return;
+                const dt = (now - aimLastFrameTime) / 1000;
+                aimLastFrameTime = now;
+
+                aimTimeLeft -= dt;
+                if (aimTimeLeft <= 0) {
+                    aimTimeLeft = 0;
+                    endAimDrill(false);
+                    return;
+                }
+
+                // Render arena
+                drawAimIdleGrid();
+
+                // Update & draw target
+                if (aimTarget) {
+                    aimTarget.scale = Math.min(1, aimTarget.scale + dt * 11);
+                    const r = aimTarget.r * aimTarget.scale;
+
+                    // Outer glow
+                    aimCtx.beginPath();
+                    aimCtx.arc(aimTarget.x, aimTarget.y, r + 6, 0, Math.PI * 2);
+                    aimCtx.fillStyle = 'rgba(222, 155, 53, 0.14)';
+                    aimCtx.fill();
+
+                    // Main target ring
+                    aimCtx.beginPath();
+                    aimCtx.arc(aimTarget.x, aimTarget.y, r, 0, Math.PI * 2);
+                    aimCtx.fillStyle = '#de9b35';
+                    aimCtx.fill();
+                    aimCtx.lineWidth = 2;
+                    aimCtx.strokeStyle = '#ffffff';
+                    aimCtx.stroke();
+
+                    // Inner bullseye
+                    aimCtx.beginPath();
+                    aimCtx.arc(aimTarget.x, aimTarget.y, r * 0.42, 0, Math.PI * 2);
+                    aimCtx.fillStyle = '#0b0d10';
+                    aimCtx.fill();
+
+                    aimCtx.beginPath();
+                    aimCtx.arc(aimTarget.x, aimTarget.y, r * 0.18, 0, Math.PI * 2);
+                    aimCtx.fillStyle = '#f87171';
+                    aimCtx.fill();
+                }
+
+                // Update & draw hit particles
+                for (let i = aimParticles.length - 1; i >= 0; i--) {
+                    const p = aimParticles[i];
+                    p.x += p.vx * dt;
+                    p.y += p.vy * dt;
+                    p.alpha -= dt * 2.8;
+                    if (p.alpha <= 0) {
+                        aimParticles.splice(i, 1);
+                        continue;
+                    }
+                    aimCtx.globalAlpha = p.alpha;
+                    aimCtx.fillStyle = p.color;
+                    aimCtx.beginPath();
+                    aimCtx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
+                    aimCtx.fill();
+                    aimCtx.globalAlpha = 1;
+                }
+
+                updateAimHud();
+                aimRafId = requestAnimationFrame(aimLoop);
+            }
+
+            function handleAimPointerDown(e) {
+                if (!aimRunning || !aimTarget) return;
+                e.preventDefault();
+
+                const rect = aimCanvas.getBoundingClientRect();
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                const clickX = clientX - rect.left;
+                const clickY = clientY - rect.top;
+
+                aimShots++;
+                const dist = Math.hypot(clickX - aimTarget.x, clickY - aimTarget.y);
+
+                if (dist <= aimTarget.r + 3) {
+                    aimHits++;
+                    const reactionMs = Math.round(performance.now() - aimTarget.spawnTime);
+                    aimReactionTimes.push(reactionMs);
+
+                    const isBullseye = dist <= aimTarget.r * 0.45;
+                    const speedBonus = Math.max(0, Math.round((800 - reactionMs) / 20));
+                    aimScore += (isBullseye ? 150 : 100) + speedBonus;
+
+                    spawnHitParticles(aimTarget.x, aimTarget.y, isBullseye ? '#4ade80' : '#de9b35');
+                    spawnAimTarget();
+                } else {
+                    aimScore = Math.max(0, aimScore - 25);
+                    spawnHitParticles(clickX, clickY, '#f87171');
+                }
+                updateAimHud();
+            }
+
+            aimCanvas.addEventListener('mousedown', handleAimPointerDown);
+            aimCanvas.addEventListener('touchstart', handleAimPointerDown, { passive: false });
+
+            document.getElementById('startAimBtn').addEventListener('click', startAimDrill);
+            document.getElementById('abortAimBtn').addEventListener('click', () => endAimDrill(true));
+
+            document.querySelectorAll('#aimDifficultyGroup .toggle-btn').forEach((btn) => {
+                btn.addEventListener('click', function () {
+                    document.querySelectorAll('#aimDifficultyGroup .toggle-btn').forEach((b) => b.classList.remove('active'));
+                    this.classList.add('active');
+                    aimDifficulty = this.dataset.diff;
+                    if (aimRunning) spawnAimTarget();
+                });
+            });
+
+            /* ==================================================================
+               4. ECONOMY & BUY-ROUND ADVISOR
+               ================================================================== */
+            const LOSS_BONUSES = [1400, 1900, 2400, 2900, 3400];
+            let econSide = 'T';
+
+            const cashSlider = document.getElementById('econCashSlider');
+            const lossSlider = document.getElementById('econLossSlider');
+
+            function updateEconomyAdvisor() {
+                const cash = parseInt(cashSlider.value, 10);
+                const lossIdx = parseInt(lossSlider.value, 10);
+                const nextBonus = LOSS_BONUSES[lossIdx];
+                const fullBuyThreshold = econSide === 'T' ? 3700 : 4350;
+
+                document.getElementById('econCashDisplay').textContent = '$' + cash.toLocaleString();
+                document.getElementById('econLossDisplay').textContent = `${lossIdx} LOSS${lossIdx === 1 ? '' : 'ES'} ($${nextBonus.toLocaleString()})`;
+
+                const badge = document.getElementById('econCallBadge');
+                const title = document.getElementById('econCallTitle');
+                const desc = document.getElementById('econCallDesc');
+                const nextRoundEl = document.getElementById('econNextRound');
+                const hintEl = document.getElementById('econLoadoutHint');
+
+                if (cash >= fullBuyThreshold) {
+                    badge.className = 'badge badge-ct';
+                    badge.style.color = '#4ade80';
+                    badge.style.borderColor = 'rgba(74, 222, 128, 0.4)';
+                    badge.textContent = 'FULL BUY READY';
+                    title.textContent = econSide === 'T' ? 'AK-47 + HELMET + UTILITY' : 'M4A1-S/M4A4 + KEVLAR + KIT';
+                    desc.textContent = 'Your bank clears the full-buy threshold. Coordinate utility sets with your teammates and avoid over-buying a second primary if teammates need drops.';
+                    nextRoundEl.textContent = '$' + (Math.max(0, cash - fullBuyThreshold) + nextBonus).toLocaleString() + '+';
+                    hintEl.textContent = econSide === 'T'
+                        ? 'Loadout: AK-47 ($2,700) + Kevlar/Helm ($1,000) + Smokes/Flashes'
+                        : 'Loadout: M4A1-S ($2,900) + Kevlar ($650) + Kit ($400) + Smoke';
+                } else {
+                    const safeSpend = Math.max(0, cash + nextBonus - fullBuyThreshold);
+                    if (safeSpend >= 650) {
+                        badge.className = 'badge badge-t';
+                        badge.style.color = '';
+                        badge.style.borderColor = '';
+                        badge.textContent = 'HALF BUY / LIGHT FORCE';
+                        title.textContent = `SPEND UP TO $${safeSpend.toLocaleString()} MAX`;
+                        desc.textContent = `Keep at least $${Math.max(0, cash - safeSpend).toLocaleString()} in reserve. Combined with your $${nextBonus.toLocaleString()} loss bonus, you will still afford a Full Buy next round.`;
+                        nextRoundEl.textContent = '$' + (cash - safeSpend + nextBonus).toLocaleString();
+                        hintEl.textContent = safeSpend >= 1500
+                            ? 'Rec: Kevlar ($650) + Upgraded Pistol ($500) + Flash ($200)'
+                            : 'Rec: Kevlar ($650) or Desert Eagle ($700)';
+                    } else {
+                        badge.className = 'badge badge-t';
+                        badge.style.color = '#f87171';
+                        badge.style.borderColor = 'rgba(248, 113, 113, 0.4)';
+                        badge.textContent = 'FULL ECO / SAVE';
+                        title.textContent = 'SAVE ALL CASH ($0 SPEND)';
+                        desc.textContent = 'Spending now will break your next-round buy. Play close off-angles with starter pistols and aim to exit-frag or save a dropped rifle.';
+                        nextRoundEl.textContent = '$' + (cash + nextBonus).toLocaleString();
+                        hintEl.textContent = 'Rec: Default Pistol Only — Stack a Site or Bait Crossfires';
+                    }
+                }
+            }
+
+            cashSlider.addEventListener('input', updateEconomyAdvisor);
+            lossSlider.addEventListener('input', updateEconomyAdvisor);
+
+            document.getElementById('econSideT').addEventListener('click', function () {
+                econSide = 'T';
+                this.classList.add('active');
+                document.getElementById('econSideCT').classList.remove('active');
+                updateEconomyAdvisor();
+            });
+
+            document.getElementById('econSideCT').addEventListener('click', function () {
+                econSide = 'CT';
+                this.classList.add('active');
+                document.getElementById('econSideT').classList.remove('active');
+                updateEconomyAdvisor();
+            });
+
+            /* ==================================================================
+               INITIALIZATION & RESPONSIVE RESIZE HANDLERS
+               ================================================================== */
+            window.addEventListener('load', () => {
+                selectWeapon(WEAPONS[0]);
+                selectMap(MAPS[0]);
+                updateEconomyAdvisor();
+                resizeSprayCanvas();
+                resizeAimCanvas();
+            });
+
+            window.addEventListener('resize', () => {
+                resizeSprayCanvas();
+                resizeAimCanvas();
+            });
+        })();
+    </script>
+</body>
+</html>
